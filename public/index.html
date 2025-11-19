@@ -561,6 +561,16 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="useOpenSource" checked>
+                    <label for="useOpenSource">Use Open Source Models (PyAnnote + Whisper) - No API needed</label>
+                </div>
+                <small style="color: var(--text-light); font-size: 0.85em; margin-top: 8px; display: block;">
+                    ✅ Free, runs locally. Requires Python setup (see INSTALL_OPEN_SOURCE.md)
+                </small>
+            </div>
+
             <div id="speakerMappingSection" style="display: none; margin-top: 30px; padding: 20px; background: #f8f9ff; border-radius: 12px; border: 2px solid #e0e2ff;">
                 <h3 style="color: var(--primary); margin-bottom: 15px; font-size: 1.1em;">Map Speakers to Names</h3>
                 <div id="speakerMappingList"></div>
@@ -632,6 +642,7 @@
             const fileInput = document.getElementById('fileInput');
             const speakerNames = document.getElementById('speakerNames').value;
             const autoDetect = document.getElementById('autoDetect').checked;
+            const useOpenSource = document.getElementById('useOpenSource').checked;
 
             if (!fileInput.files || fileInput.files.length === 0) {
                 showError('Please select an audio file');
@@ -642,6 +653,7 @@
             formData.append('audio', fileInput.files[0]);
             if (speakerNames) formData.append('speakerNames', speakerNames);
             formData.append('autoDetect', autoDetect);
+            formData.append('useOpenSource', useOpenSource);
 
             // Show loading
             document.getElementById('loading').classList.add('active');

@@ -9,6 +9,7 @@ import multer from 'multer';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { transcribeAudio, identifySpeakers, formatTranscript, getSpeakerStats, detectNamesFromTranscript } from './transcription.js';
+import { transcribeAudioOpenSource, identifySpeakers as identifySpeakersOS, formatTranscript as formatTranscriptOS, getSpeakerStats as getSpeakerStatsOS } from './open-source-transcription.js';
 
 dotenv.config();
 
@@ -66,6 +67,7 @@ app.post('/api/transcribe', upload.single('audio'), async (req, res) => {
     const speakerNamesParam = req.body.speakerNames;
     const firstSpeakerName = req.body.firstSpeakerName;
     const autoDetect = req.body.autoDetect === 'true' || req.body.autoDetect === true;
+    const useOpenSource = req.body.useOpenSource === 'true' || req.body.useOpenSource === true || process.env.USE_OPEN_SOURCE === 'true';
 
     // Parse speaker names
     let speakerNames: string[] | undefined;
@@ -77,7 +79,15 @@ app.post('/api/transcribe', upload.single('audio'), async (req, res) => {
 
     // Transcribe audio
     console.log('🔄 Starting transcription...');
-    const transcriptionResult = await transcribeAudio(req.file.buffer, req.file.originalname);
+    let transcriptionResult;
+    
+    if (useOpenSource) {
+      console.log('📦 Using open source models (PyAnnote + Whisper)...');
+      transcriptionResult = await transcribeAudioOpenSource(req.file.buffer, req.file.originalname);
+    } else {
+      console.log('☁️  Using API (AssemblyAI/Deepgram)...');
+      transcriptionResult = await transcribeAudio(req.file.buffer, req.file.originalname);
+    }
 
     console.log(`✅ Transcription completed: ${transcriptionResult.segments.length} segments`);
 
@@ -119,9 +129,13 @@ app.post('/api/transcribe', upload.single('audio'), async (req, res) => {
       identifiedSegments = transcriptionResult.segments;
     }
 
-    // Format transcript
-    const formattedTranscript = formatTranscript(identifiedSegments);
-    const speakerStats = getSpeakerStats(identifiedSegments);
+    // Format transcript (use appropriate function based on source)
+    const formattedTranscript = useOpenSource 
+      ? formatTranscriptOS(identifiedSegments)
+      : formatTranscript(identifiedSegments);
+    const speakerStats = useOpenSource
+      ? getSpeakerStatsOS(identifiedSegments)
+      : getSpeakerStats(identifiedSegments);
 
     res.json({
       success: true,
